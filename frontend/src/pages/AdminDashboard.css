@@ -1,0 +1,276 @@
+.admin-dashboard,
+.superadmin-dashboard {
+  padding: 1.5rem 1rem;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+/* Section titles */
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+  color: #2c3e50;
+  position: relative;
+  padding-bottom: 0.6rem;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 60px;
+  height: 4px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 2px;
+}
+
+/* Row gutters */
+.row.g-3 {
+  --bs-gutter-y: 1rem;
+}
+
+/* Statistics cards */
+.stat-card {
+  text-align: center;
+  border: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  border-radius: 14px;
+  padding: 1.25rem 1rem;
+  transition: all 0.3s ease;
+  background: white;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+}
+
+.stat-card.clickable:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+  cursor: pointer;
+}
+
+.stat-card .card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.5rem;
+}
+
+.stat-card .card-text {
+  font-weight: 800;
+  color: #2c3e50;
+  margin: 0;
+  line-height: 1.2;
+}
+
+/* Chart cards */
+.chart-card {
+  border: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  border-radius: 14px;
+  background: white;
+  height: 100%;
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.chart-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+}
+
+.chart-card .card-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 1rem;
+}
+
+.chart-card .card-body {
+  padding: 1.25rem;
+}
+
+/* Gradient chart card headers */
+.chart-card-header {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  color: #fff;
+}
+
+.chart-card-header .chart-card-title {
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0;
+}
+
+.chart-card-subtitle {
+  color: rgba(255,255,255,0.85);
+  font-size: 0.82rem;
+}
+
+.gradient-purple {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.gradient-teal {
+  background: linear-gradient(135deg, #17a2b8 0%, #20c997 100%);
+}
+
+.gradient-blue {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.gradient-orange {
+  background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+}
+
+.gradient-red {
+  background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+}
+
+/* Management cards */
+.management-card {
+  border: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  border-radius: 14px;
+  background: white;
+  transition: all 0.3s ease;
+  height: 100%;
+  overflow: hidden;
+}
+
+.management-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+}
+
+.management-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+  z-index: 1;
+}
+
+.management-card .card-body {
+  padding: 1.5rem;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.management-card .card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #2c3e50;
+  margin-bottom: 0.5rem;
+}
+
+.management-card .card-text {
+  font-size: 0.92rem;
+  color: #6c757d;
+  margin-bottom: 1.25rem;
+  line-height: 1.5;
+  flex-grow: 1;
+}
+
+.management-card button {
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.92rem;
+  transition: all 0.3s ease;
+  border: none;
+  margin-top: auto;
+}
+
+/* Loading screen */
+.loading-screen,
+.d-flex.justify-content-center.align-items-center.min-vh-100 > div {
+  min-height: 60vh;
+}
+
+.loading-screen .spinner-border {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .admin-dashboard,
+  .superadmin-dashboard {
+    padding: 1rem 0.5rem;
+  }
+
+  .section-title {
+    font-size: 1.3rem;
+    text-align: center;
+  }
+
+  .section-title::after {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .stat-card {
+    padding: 1.1rem 0.75rem;
+  }
+
+  .chart-card .card-body,
+  .management-card .card-body {
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .section-title {
+    font-size: 1.2rem;
+  }
+}
+
+/* Button hover effects */
+.management-card button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, #5a67d8 0%, #6b46c1 100%);
+}
