@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Card, Row, Col, Button, Spinner, Alert, Badge } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "../apiClient";
 import {
   Chart as ChartJS,
   ArcElement,
@@ -16,9 +16,9 @@ import {
   Filler,
 } from "chart.js";
 import { Pie, Bar, Line } from "react-chartjs-2";
-import Body from "./Body";
+import Body from "./body";
 import "./AdminDashboard.css";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../components/toastContext";
 
 ChartJS.register(
   ArcElement,
@@ -50,7 +50,7 @@ function AdminDashboard() {
       return;
     }
     setRoleCheckDone(true);
-  }, [navigate]);
+  }, [navigate, toast]);
 
   // Fetch all stats only after role check
   useEffect(() => {
@@ -62,13 +62,13 @@ function AdminDashboard() {
         setError(null);
 
         const [usersRes, incidentsRes, feedbackRes] = await Promise.all([
-          axios.get("http://localhost:5000/api/users/count", {
+          axios.get("/api/users/count", {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
           }),
-          axios.get("http://localhost:5000/api/incidents/count", {
+          axios.get("/api/incidents/count", {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
           }),
-          axios.get("http://localhost:5000/api/feedback/count", {
+          axios.get("/api/feedback/count", {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
           }),
         ]);
@@ -90,7 +90,6 @@ function AdminDashboard() {
   }, [roleCheckDone]);
 
   // Redirect handlers
-  const handlePublicStatus = () => navigate("/incident-status");
   const handleManageIncidents = () => navigate("/complaint-management");
   const handleFeedback = () => navigate("/feedback-management");
   const handleUsers = () => navigate("/user-management");
@@ -320,10 +319,10 @@ function AdminDashboard() {
       <div className="admin-dashboard">
         {/* Dashboard Statistics */}
         <section className="stats-section mb-4">
-          <h3 className="section-title mb-3">Incident and Complaint Management</h3>
+          <h1 className="section-title mb-3">Incident and Complaint Management</h1>
           <Row className="g-3">
             <Col md={6} lg={4}>
-              <Card className="stat-card clickable h-100" onClick={handlePublicStatus}>
+              <Card as={Link} to="/incident-status" className="stat-card clickable h-100">
                 <Card.Body className="text-center d-flex flex-column justify-content-center">
                   <Card.Title>Public Status View</Card.Title>
                   <Card.Text className="fw-bold text-info fs-4 mb-1">
@@ -335,7 +334,7 @@ function AdminDashboard() {
             </Col>
 
             <Col md={6} lg={4}>
-              <Card className="stat-card clickable h-100" onClick={handleManageIncidents}>
+              <Card as={Link} to="/complaint-management" className="stat-card clickable h-100">
                 <Card.Body className="text-center d-flex flex-column justify-content-center">
                   <Card.Title>Manage Incidents</Card.Title>
                   <Card.Text className="fw-bold text-warning fs-4 mb-1">
@@ -347,7 +346,7 @@ function AdminDashboard() {
             </Col>
 
             <Col md={6} lg={4}>
-              <Card className="stat-card clickable h-100" onClick={handleUsers}>
+              <Card as={Link} to="/user-management" className="stat-card clickable h-100">
                 <Card.Body className="text-center d-flex flex-column justify-content-center">
                   <Card.Title>Users</Card.Title>
                   <Card.Text className="fw-bold text-success fs-3 mb-0">
@@ -358,7 +357,7 @@ function AdminDashboard() {
             </Col>
 
             <Col md={6} lg={4}>
-              <Card className="stat-card clickable h-100" onClick={handleFeedback}>
+              <Card as={Link} to="/feedback-management" className="stat-card clickable h-100">
                 <Card.Body className="text-center d-flex flex-column justify-content-center">
                   <Card.Title>Feedback</Card.Title>
                   <Card.Text className="fw-bold text-info fs-3 mb-0">
@@ -383,7 +382,7 @@ function AdminDashboard() {
 
         {/* Charts Section */}
         <section className="charts-section mb-4">
-          <h3 className="section-title mb-3">Visual Statistics</h3>
+          <h2 className="section-title mb-3">Visual Statistics</h2>
           <Row className="g-3">
             <Col md={6}>
               <Card className="chart-card h-100">
@@ -496,7 +495,7 @@ function AdminDashboard() {
 
         {/* Incident Type Breakdown Summary */}
         <section className="stats-section mb-4">
-          <h3 className="section-title mb-3">Incident Type Breakdown</h3>
+          <h2 className="section-title mb-3">Incident Type Breakdown</h2>
           <Row className="g-3">
             <Col md={6}>
               <Card className="chart-card h-100">
@@ -577,7 +576,7 @@ function AdminDashboard() {
 
         {/* Management Section - NO CREATE ADMIN */}
         <section className="management-section">
-          <h3 className="section-title mb-3">Quick Management Actions</h3>
+          <h2 className="section-title mb-3">Quick Management Actions</h2>
           <Row className="g-3">
             <Col md={6} lg={4}>
               <Card className="management-card h-100">
@@ -640,7 +639,7 @@ function AdminDashboard() {
               </Card>
             </Col>
             {/* Backup and Restore - SUPERADMIN ONLY (backend-enforced) */}
-            {localStorage.getItem("role") === "superadmin" && (
+            {localStorage.getItem("role") === "superadmin" && import.meta.env.VITE_HOSTED_BACKEND !== "true" && (
               <Col md={6} lg={4}>
                 <Card className="management-card h-100">
                   <Card.Body>

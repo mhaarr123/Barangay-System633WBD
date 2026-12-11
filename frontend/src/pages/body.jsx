@@ -1,6 +1,6 @@
 import React from "react";
 import Header from "./Header";   // ✅ Shared Header
-import "./Body.css";
+import "./body.css";
 
 function Body({ children }) {
   return (
@@ -9,7 +9,7 @@ function Body({ children }) {
       <Header />
 
       {/* Main content injected per page */}
-      <main className="app-content">
+      <main id="main-content" className="app-content" tabIndex="-1">
         {children}
       </main>
 

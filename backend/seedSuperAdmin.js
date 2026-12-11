@@ -1,6 +1,6 @@
 
 import mysql from "mysql2/promise";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -15,8 +15,11 @@ const pool = mysql.createPool({
 
 async function seedSuperAdmin() {
   try {
-    const email = "superadmin@barangay.com";
-    const plainPassword = "SuperAdminPassword123!"; 
+    const email = process.env.SEED_SUPERADMIN_EMAIL;
+    const plainPassword = process.env.SEED_SUPERADMIN_PASSWORD;
+    if (!email || !plainPassword || plainPassword.length < 12) {
+      throw new Error("Set SEED_SUPERADMIN_EMAIL and a 12+ character SEED_SUPERADMIN_PASSWORD before seeding");
+    }
     const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
     await pool.query(
@@ -27,8 +30,7 @@ async function seedSuperAdmin() {
     );
 
     console.log("✅ Superadmin account seeded successfully!");
-    console.log(`Login with email: ${email}`);
-    console.log(`Password: ${plainPassword}`);
+    console.log(`Seeded account: ${email}`);
   } catch (err) {
     console.error("❌ Error seeding superadmin:", err.message);
   } finally {

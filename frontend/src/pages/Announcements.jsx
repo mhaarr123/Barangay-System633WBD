@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Form, Button, Table } from "react-bootstrap";
 import { useNavigate } from "react-router-dom"; // ✅ Import navigation
-import axios from "axios";
-import Body from "./Body"; // ✅ Unified layout wrapper
+import axios from "../apiClient";
+import Body from "./body"; // ✅ Unified layout wrapper
 import "./Announcements.css";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../components/toastContext";
 
 function Announcements() {
   const navigate = useNavigate(); // ✅ Initialize navigation
@@ -13,26 +13,27 @@ function Announcements() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
-  // ✅ Fetch announcements from backend
-  useEffect(() => {
-    fetchAnnouncements();
-  }, []);
-
   const fetchAnnouncements = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/announcements");
+      const res = await axios.get("/api/announcements");
       setAnnouncements(res.data);
     } catch (err) {
       console.error("Failed to fetch announcements", err);
     }
   };
 
+  useEffect(() => {
+    axios.get("/api/announcements")
+      .then((res) => setAnnouncements(res.data))
+      .catch((err) => console.error("Failed to fetch announcements", err));
+  }, []);
+
   // ✅ Submit new announcement
 const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       await axios.post(
-        "http://localhost:5000/api/announcements/add",
+        "/api/announcements/add",
         { title, content },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
@@ -41,7 +42,7 @@ toast.success("Announcement added successfully!");
       setContent("");
       fetchAnnouncements();
     } catch (err) {
-      toast.error("Failed to add announcement");
+      toast.error(err.response?.data?.error || "Failed to add announcement");
     }
   };
 
@@ -49,12 +50,12 @@ toast.success("Announcement added successfully!");
 const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this announcement?")) {
       try {
-        await axios.delete(`http://localhost:5000/api/announcements/${id}`, {
+        await axios.delete(`/api/announcements/${id}`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
 fetchAnnouncements();
       } catch (err) {
-        toast.error("Failed to delete announcement");
+        toast.error(err.response?.data?.error || "Failed to delete announcement");
       }
     }
   };

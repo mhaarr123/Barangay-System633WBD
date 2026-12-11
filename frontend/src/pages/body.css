@@ -1,7 +1,6 @@
 /* Body Layout */
 .app-body {
-  font-family: Arial, sans-serif;
-  background-color: #f8f9fa;
+  background-color: var(--color-background);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -10,7 +9,9 @@
 /* Main content area */
 .app-content {
   flex: 1;
-  padding: 30px;
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: clamp(18px, 3vw, 36px);
 }
 
 /* Optional footer styling */

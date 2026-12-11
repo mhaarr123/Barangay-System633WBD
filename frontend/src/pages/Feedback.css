@@ -97,19 +97,28 @@
 
 /* Star Rating */
 .star-rating {
-  font-size: 1.8rem;
-  color: #ccc;
-  cursor: pointer;
+  display: flex;
+  gap: 4px;
+  color: #7b8794;
 }
 
 .star {
-  margin-right: 5px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #7b8794;
+  font-size: 1.8rem;
+  cursor: pointer;
   transition: color 0.2s ease;
 }
 
 .star.filled {
-  color: #ffcc00;
+  color: #9b6400;
 }
+.star:hover { background: #fff4d9; }
 
 /* Buttons */
 .feedback-button,

@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from "react";
-
-const ToastContext = createContext(null);
+import React, { useState, useCallback, useMemo, useRef } from "react";
+import { ToastContext } from "./toastContext";
 
 let toastId = 0;
 
@@ -25,12 +24,12 @@ export function ToastProvider({ children }) {
     [dismiss]
   );
 
-  const toast = {
+  const toast = useMemo(() => ({
     success: (msg, dur) => showToast(msg, "success", dur),
     error: (msg, dur) => showToast(msg, "error", dur),
     info: (msg, dur) => showToast(msg, "info", dur),
     warning: (msg, dur) => showToast(msg, "warning", dur),
-  };
+  }), [showToast]);
 
   return (
     <ToastContext.Provider value={toast}>
@@ -48,12 +47,4 @@ export function ToastProvider({ children }) {
       </div>
     </ToastContext.Provider>
   );
-}
-
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
-  return ctx;
 }

@@ -1,16 +1,8 @@
 import express from "express";
-import mysql from "mysql2/promise";
+import pool, { isPostgres } from "../db/client.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
-
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-});
 
 
 router.post("/report", authenticate, async (req, res) => {
@@ -97,26 +89,29 @@ router.get("/", authenticate, async (req, res) => {
 
 router.get("/count", authenticate, authorize("admin", "superadmin"), async (req, res) => {
   try {
+    const monthName = isPostgres ? "TO_CHAR(date_time, 'Mon')" : "DATE_FORMAT(date_time, '%b')";
+    const monthNumber = isPostgres ? "EXTRACT(MONTH FROM date_time)" : "MONTH(date_time)";
+    const monthGroup = isPostgres ? `${monthNumber}, ${monthName}` : monthNumber;
     const [monthlyRows] = await pool.query(`
       SELECT 
-        DATE_FORMAT(date_time, '%b') AS month,
-        MONTH(date_time) AS month_num,
+        ${monthName} AS month,
+        ${monthNumber} AS month_num,
         COUNT(*) AS count
       FROM incidents
-      GROUP BY MONTH(date_time)
-      ORDER BY MONTH(date_time)
+      GROUP BY ${monthGroup}
+      ORDER BY ${monthNumber}
     `);
 
     const [severityRows] = await pool.query(`
       SELECT 
-        DATE_FORMAT(date_time, '%b') AS month,
-        MONTH(date_time) AS month_num,
+        ${monthName} AS month,
+        ${monthNumber} AS month_num,
         risk,
         COUNT(*) AS count
       FROM incidents
       WHERE risk IN ('High', 'Medium', 'Neutral', 'Minor')
-      GROUP BY MONTH(date_time), risk
-      ORDER BY MONTH(date_time)
+      GROUP BY ${monthGroup}, risk
+      ORDER BY ${monthNumber}
     `);
 
     const [typeRows] = await pool.query(`

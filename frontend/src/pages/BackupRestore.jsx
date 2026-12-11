@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card, Button, Spinner, Alert, Badge } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import Body from "./Body";
+import axios from "../apiClient";
+import Body from "./body";
 import "./BackupRestore.css";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../components/toastContext";
 
 function BackupRestore() {
   const navigate = useNavigate();
@@ -31,7 +31,7 @@ function BackupRestore() {
       toast.error("Access denied. Super Admins only.");
       navigate("/home");
     }
-  }, [navigate]);
+  }, [navigate, toast]);
 
   useEffect(() => {
     return () => {
@@ -85,7 +85,7 @@ function BackupRestore() {
         const text = await data.text();
         const parsed = JSON.parse(text);
         return parsed.error || "Backup failed";
-      } catch (_) {
+      } catch {
         return "Backup failed";
       }
     }
@@ -102,7 +102,7 @@ function BackupRestore() {
       startTimer("backup");
 
       const res = await axios.post(
-        "http://localhost:5000/api/backup",
+        "/api/backup",
         {},
         {
           headers: { Authorization: getAuthHeader() },
@@ -150,7 +150,7 @@ function BackupRestore() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await axios.post("http://localhost:5000/api/backup/restore", formData, {
+      const res = await axios.post("/api/backup/restore", formData, {
         headers: {
           Authorization: getAuthHeader(),
           "Content-Type": "multipart/form-data",
@@ -175,6 +175,10 @@ function BackupRestore() {
       setLoading(false);
     }
   };
+
+  if (import.meta.env.VITE_HOSTED_BACKEND === "true") {
+    return <Body><div className="backup-restore-wrapper"><h1>Database backups</h1><Alert variant="info">Backups and restores for the hosted database are managed in the Supabase dashboard.</Alert><Button variant="outline-primary" onClick={handleBackToDashboard}>Back to Dashboard</Button></div></Body>;
+  }
 
   return (
     <Body>

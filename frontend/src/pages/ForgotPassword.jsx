@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { Form, Button } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../apiClient";
 import "./ForgotPassword.css";
 import logo from "../assets/brgy-logo.jpg";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../components/toastContext";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -15,7 +15,7 @@ function ForgotPassword() {
     event.preventDefault();
     try {
       // ✅ Call your backend /send-reset-code endpoint
-      const res = await axios.post("http://localhost:5000/api/auth/send-reset-code", { email });
+      const res = await axios.post("/api/auth/send-reset-code", { email });
 
       toast.success(res.data.message || "Reset code sent to your email.");
 

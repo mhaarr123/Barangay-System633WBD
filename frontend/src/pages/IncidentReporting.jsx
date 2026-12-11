@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Form, Button, Alert } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../apiClient";
 import Header from "./Header";
 import "./IncidentReporting.css";
 
@@ -15,6 +15,7 @@ function IncidentReporting() {
   });
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -49,6 +50,7 @@ function IncidentReporting() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
       const finalType =
         formData.incidentType === "Other"
@@ -64,7 +66,7 @@ function IncidentReporting() {
 
       const token = localStorage.getItem("token");
       const res = await axios.post(
-        "http://localhost:5000/api/incidents/report",
+        "/api/incidents/report",
         payload,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -83,6 +85,8 @@ function IncidentReporting() {
     } catch (err) {
       setErrorMsg(err.response?.data?.error || "Failed to submit incident report");
       setSuccessMsg("");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -90,13 +94,13 @@ function IncidentReporting() {
     <div className="incident-page">
       <Header />
 
-      <main className="incident-content">
+      <main id="main-content" className="incident-content" tabIndex="-1">
         <div className="incident-form-container">
-          <h3 className="form-heading">Incident Reporting</h3>
+          <h1 className="form-heading">Report an incident</h1>
           <p className="form-subtitle">Barangay Complaint Form</p>
 
-          {successMsg && <Alert variant="success">{successMsg}</Alert>}
-          {errorMsg && <Alert variant="danger">{errorMsg}</Alert>}
+          {successMsg && <Alert variant="success" role="status">{successMsg}</Alert>}
+          {errorMsg && <Alert variant="danger" role="alert">{errorMsg}</Alert>}
 
           <Form onSubmit={handleSubmit}>
             {/* Incident Type */}
@@ -196,8 +200,8 @@ function IncidentReporting() {
 
             {/* Buttons */}
             <div className="button-group">
-              <Button variant="primary" type="submit" className="incident-button">
-                Submit Report
+              <Button variant="primary" type="submit" className="incident-button" disabled={submitting}>
+                {submitting ? "Submitting…" : "Submit report"}
               </Button>
               <Button
                 variant="secondary"

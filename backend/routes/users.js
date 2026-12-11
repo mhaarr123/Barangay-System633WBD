@@ -1,19 +1,11 @@
 import express from "express";
-import mysql from "mysql2/promise";
-import bcrypt from "bcrypt";
+import pool from "../db/client.js";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { auditLog } from "../middleware/audit.js";
 
 const router = express.Router();
-
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-});
 
 const VALID_ROLES = ["superadmin", "admin", "resident"];
 const normalizeRole = (role) => String(role || "").trim().toLowerCase();
@@ -43,8 +35,16 @@ router.post("/add", authenticate, authorize("admin", "superadmin"), async (req, 
     return res.status(400).json({ error: "Missing required fields" });
   }
 
+  if (String(password).length < 12) {
+    return res.status(400).json({ error: "Temporary password must be at least 12 characters" });
+  }
+
   if (!VALID_ROLES.includes(normalizedRole)) {
     return res.status(400).json({ error: "Invalid role value" });
+  }
+
+  if (normalizedRole !== "resident" && req.user.role !== "superadmin") {
+    return res.status(403).json({ error: "Only superadmins can create privileged accounts" });
   }
 
   if (!normalizedEmail.endsWith("@gmail.com")) {
@@ -59,24 +59,26 @@ try {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const defaultPosition = position || "Barangay Resident";
+    const mustChangePassword = 1;
 
     await pool.query(
       `INSERT INTO users 
-        (first_name, last_name, email, password, role, address, gender, birthdate, civil_status, religion, age, phone, position) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (first_name, last_name, email, password, role, must_change_password, address, gender, birthdate, civil_status, religion, age, phone, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         firstName,
         lastName,
         normalizedEmail,
         hashedPassword,
         normalizedRole,
-        address,
-        gender,
-        birthdate,
-        civilStatus,
-        religion,
-        age,
-        phone,
+        mustChangePassword,
+        address ?? null,
+        gender ?? null,
+        birthdate ?? null,
+        civilStatus ?? null,
+        religion ?? null,
+        age ?? null,
+        phone ?? null,
         defaultPosition,
       ]
     );
@@ -233,6 +235,12 @@ router.put("/:id", authenticate, authorize("admin", "superadmin"), async (req, r
   }
 
   try {
+    const [targets] = await pool.query("SELECT role FROM users WHERE id = ?", [id]);
+    if (targets.length === 0) return res.status(404).json({ error: "User not found" });
+    if (targets[0].role === "superadmin" || (req.user.role !== "superadmin" && (targets[0].role !== "resident" || normalizedRole !== "resident"))) {
+      return res.status(403).json({ error: "Access denied for this role change" });
+    }
+
     const [result] = await pool.query(
       `UPDATE users 
        SET first_name = ?, last_name = ?, email = ?, role = ?, address = ?, gender = ?, civil_status = ?, religion = ?, age = ?, phone = ?, position = ?
@@ -269,6 +277,12 @@ router.put("/:id", authenticate, authorize("admin", "superadmin"), async (req, r
 router.delete("/:id", authenticate, authorize("admin", "superadmin"), async (req, res) => {
   const { id } = req.params;
   try {
+    const [targets] = await pool.query("SELECT role FROM users WHERE id = ?", [id]);
+    if (targets.length === 0) return res.status(404).json({ error: "User not found" });
+    if (targets[0].role === "superadmin" || (req.user.role !== "superadmin" && targets[0].role !== "resident")) {
+      return res.status(403).json({ error: "Access denied for this account" });
+    }
+
     const [result] = await pool.query("DELETE FROM users WHERE id = ?", [id]);
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: "User not found" });

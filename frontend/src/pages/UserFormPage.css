@@ -1,0 +1,12 @@
+.user-form-page { width: min(100%, 900px); margin-inline: auto; }
+.user-form-intro { margin-bottom: 22px; }
+.user-form-intro a { display: inline-block; margin-bottom: 16px; font-weight: 650; }
+.user-form-intro h1 { color: var(--color-primary-strong); font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 750; margin: 0 0 6px; }
+.user-form-card { padding: clamp(20px, 3vw, 34px); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: #fff; box-shadow: var(--shadow-card); }
+.user-form-card h2 { color: var(--color-primary-strong); font-size: 1.15rem; font-weight: 700; margin: 0 0 16px; }
+.user-form-card h2:not(:first-of-type) { margin-top: 32px; }
+.user-form-card h2 span { color: var(--color-muted); font-size: .9rem; font-weight: 500; }
+.user-form-card .form-label { font-weight: 650; }
+.user-form-card .form-text { color: var(--color-muted); }
+.user-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+@media (max-width: 600px) { .user-form-actions .btn { flex: 1; } }

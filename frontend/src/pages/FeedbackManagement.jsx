@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Row, Col, Button, Table, Form } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import Body from "./Body"; // ✅ Unified layout wrapper
+import axios from "../apiClient";
+import Body from "./body"; // ✅ Unified layout wrapper
 import "./FeedbackManagement.css";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../components/toastContext";
 
 function FeedbackManagement() {
   const navigate = useNavigate();
@@ -12,14 +12,9 @@ function FeedbackManagement() {
   const [feedbacks, setFeedbacks] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // ✅ Fetch feedback from backend
-  useEffect(() => {
-    fetchFeedbacks();
-  }, []);
-
 const fetchFeedbacks = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/feedback", {
+      const res = await axios.get("/api/feedback", {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
       setFeedbacks(res.data);
@@ -28,17 +23,26 @@ const fetchFeedbacks = async () => {
     }
   };
 
+
+  useEffect(() => {
+    axios.get("/api/feedback", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((res) => setFeedbacks(res.data))
+      .catch((err) => console.error("Failed to fetch feedback", err));
+  }, []);
+
   // ✅ Delete feedback
 const handleDeleteFeedback = async (id) => {
     if (window.confirm("Are you sure you want to delete this feedback?")) {
       try {
-const res = await axios.delete(`http://localhost:5000/api/feedback/${id}`, {
+const res = await axios.delete(`/api/feedback/${id}`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
         toast.success(res.data.message);
         fetchFeedbacks();
       } catch (err) {
-        toast.error("Failed to delete feedback");
+        toast.error(err.response?.data?.error || "Failed to delete feedback");
       }
     }
   };

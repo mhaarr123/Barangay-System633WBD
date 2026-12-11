@@ -28,11 +28,12 @@
   margin-bottom: 10px;   /* 🔹 Less spacing below */
 }
 
-.back-button {
+.incident-complaint-tab .back-button {
   border-radius: 5px !important;
-  padding: 4px 10px !important;   /* 🔹 Compact padding */
+  padding: 8px 14px !important;
   font-weight: 500 !important;
-  font-size: 12px !important;     /* 🔹 Smaller text */
+  font-size: 0.9rem !important;
+  min-height: 44px;
   border: none !important;
   color: white !important;
   background-color: #6c757d !important;
@@ -40,7 +41,7 @@
   box-shadow: none !important;
 }
 
-.back-button:hover {
+.incident-complaint-tab .back-button:hover {
   background-color: #5a6268 !important;
   color: white !important;
 }
@@ -55,7 +56,7 @@
   border-left: 5px solid #007bff;
 }
 
-.tab-header h2 {
+.tab-header h1 {
   margin: 0 0 6px 0;
   color: #2c3e50;
   font-size: 1.8rem;
@@ -83,11 +84,11 @@
   border-bottom: 1px solid #dee2e6;
 }
 
-.table-header h4 {
+.table-header h2 {
   margin: 0;
   color: #2c3e50;
   font-weight: 700;
-  font-size: 1.4rem;
+  font-size: 1.25rem;
 }
 
 /* Table Container */
@@ -107,7 +108,7 @@
   padding: 20px 15px !important;
   font-weight: 700 !important;
   text-transform: uppercase;
-  font-size: 11px !important;
+  font-size: 0.82rem !important;
   letter-spacing: 1px;
   white-space: nowrap;
 }
@@ -126,8 +127,6 @@
 
 .status-table tbody tr:hover {
   background-color: #f0f8ff !important;
-  transform: scale(1.01);
-  box-shadow: 0 4px 12px rgba(0,123,255,0.1);
 }
 
 .status-table tbody tr:nth-child(even) {
@@ -236,7 +235,7 @@
     padding: 20px;
   }
 
-  .tab-header h2 {
+  .tab-header h1 {
     font-size: 1.5rem;
   }
 }
@@ -246,7 +245,7 @@
     padding: 15px 10px;
   }
 
-  .tab-header h2 {
+  .tab-header h1 {
     font-size: 1.3rem;
   }
 
@@ -256,10 +255,7 @@
     font-size: 13px !important;
   }
 
-  .back-button {
-    padding: 3px 8px !important;   /* 🔹 Even smaller on mobile */
-    font-size: 11px !important;
-  }
+  .incident-complaint-tab .back-button { width: auto !important; }
 }
 
 @media (max-width: 576px) {

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Form, Button } from 'react-bootstrap';
-import axios from 'axios';
+import axios from '../apiClient';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './ResetPassword.css';
 import logo from '../assets/brgy-logo.jpg';
-import { useToast } from '../components/ToastContext';
+import { useToast } from '../components/toastContext';
 
 function ResetPassword() {
   const location = useLocation();
@@ -33,24 +33,27 @@ function ResetPassword() {
     e.preventDefault();
     try {
       if (forced) {
-        await axios.post('http://localhost:5000/api/auth/forced-change-password', {
-          email: formData.email,
+        await axios.post('/api/auth/forced-change-password', {
           newPassword: formData.newPassword,
+        }, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         });
 
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
 toast.success('Password updated successfully! Please log in again.');
         navigate('/');
         return;
       }
 
       // ✅ Citizen/user flow: verify reset code first
-      await axios.post('http://localhost:5000/api/auth/verify-reset-code', {
+      await axios.post('/api/auth/verify-reset-code', {
         email: formData.email,
         resetCode: formData.resetCode
       });
 
       // ✅ If verified, reset password
-      await axios.post('http://localhost:5000/api/auth/reset-password', {
+      await axios.post('/api/auth/reset-password', {
         email: formData.email,
         resetCode: formData.resetCode,
         newPassword: formData.newPassword

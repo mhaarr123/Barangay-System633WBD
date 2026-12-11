@@ -1,13 +1,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Button, Card, Row, Col, Spinner } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../apiClient";
 import "./Homepage.css";
 import Header from "./Header";
-
-const API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
-const LAT = 14.6;
-const LON = 121.0;
 
 function Homepage({ faqs, chatbotEntries }) {
   const navigate = useNavigate();
@@ -21,11 +17,13 @@ function Homepage({ faqs, chatbotEntries }) {
   const [forecast, setForecast] = useState([]);
   const [loadingWeather, setLoadingWeather] = useState(true);
   const [errorWeather, setErrorWeather] = useState(null);
+  const [weatherSource, setWeatherSource] = useState(null);
+  const [weatherRetry, setWeatherRetry] = useState(0);
 
   useEffect(() => {
     const fetchAnnouncements = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/announcements");
+        const res = await axios.get("/api/announcements");
         setAnnouncements(res.data);
       } catch (err) {
         console.error("Failed to fetch announcements", err);
@@ -65,32 +63,21 @@ function Homepage({ faqs, chatbotEntries }) {
   useEffect(() => {
     const fetchWeather = async () => {
       try {
-        if (!API_KEY) throw new Error("Missing OpenWeatherMap API key.");
-
-        const resCurrent = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?lat=${LAT}&lon=${LON}&appid=${API_KEY}&units=metric`
-        );
-        const resForecast = await fetch(
-          `https://api.openweathermap.org/data/2.5/forecast?lat=${LAT}&lon=${LON}&appid=${API_KEY}&units=metric`
-        );
-
-        const dataCurrent = await resCurrent.json();
-        const dataForecast = await resForecast.json();
-
-        if (dataCurrent.cod !== 200) throw new Error(dataCurrent.message);
-        if (!dataForecast.list) throw new Error("Forecast data unavailable");
-
-        setWeather(dataCurrent);
-        setForecast(dataForecast.list.slice(0, 3));
+        setLoadingWeather(true);
+        setErrorWeather(null);
+        const response = await axios.get("/api/weather");
+        setWeather(response.data.current);
+        setForecast(response.data.forecast);
+        setWeatherSource(response.data.source);
       } catch (err) {
-        setErrorWeather(err.message);
+        setErrorWeather(err.response?.data?.error || "Weather updates are temporarily unavailable");
       } finally {
         setLoadingWeather(false);
       }
     };
 
     fetchWeather();
-  }, []);
+  }, [weatherRetry]);
 
   // FAQ click handler
   const handleFaqClick = (faq) => {
@@ -131,32 +118,19 @@ function Homepage({ faqs, chatbotEntries }) {
       <Header />
 
       {/* Content */}
-      <main className="homepage-content">
+      <main id="main-content" className="homepage-content" tabIndex="-1">
         <Row className="homepage-main-row">
           {/* Welcome Description */}
           <Col md={4} className="homepage-description-col">
             <Card className="description-card">
               <Card.Body>
-                <Card.Title className="description-title">
-                  Welcome to Barangay 633 Zone 64 System
+                <Card.Title as="h1" className="description-title">
+                  Barangay services, in one place
                 </Card.Title>
                 <Card.Text className="description-text">
-                  The Barangay Management System is designed to provide
-                  residents of Barangay 633, Zone 64 with efficient and
-                  accessible services.
-                  <br /><br />
-                  Through this platform, you can:
-                  <ul>
-                    <li>Submit incident reports and complaints</li>
-                    <li><strong>Check status of your reports</strong></li>
-                    <li>Provide feedback to barangay officials</li>
-                    <li>Stay updated with weather information</li>
-                    <li>View important announcements</li>
-                    <li>
-                      Chat with assistant chatbot for emergency and government
-                      hotline numbers.
-                    </li>
-                  </ul>
+                  Report a concern, follow its progress, and share feedback with
+                  Barangay 633. Find announcements, weather updates, and helpful
+                  contact information below.
                 </Card.Text>
               </Card.Body>
             </Card>
@@ -166,11 +140,11 @@ function Homepage({ faqs, chatbotEntries }) {
           <Col md={8} className="homepage-actions-col">
             {/* QUICK ACTIONS */}
             <section className="homepage-actions">
-              <h4 className="section-title">Quick Actions</h4>
+              <h2 className="section-title">Quick actions</h2>
               <Row className="g-3">
                 <Col md={4}>
                   <Card className="action-card status-card h-100">
-                    <Card.Body className="text-center d-flex flex-column">
+                    <Card.Body className="d-flex flex-column">
                       <Card.Title>Check Incident Status</Card.Title>
                       <Card.Text className="mb-3">
                         Track the status of your reported incidents and complaints
@@ -227,32 +201,37 @@ function Homepage({ faqs, chatbotEntries }) {
 
             {/* Weather Section */}
             <section className="homepage-weather">
-              <h4 className="section-title">Weather Updates</h4>
+              <h2 className="section-title">Weather updates</h2>
               {loadingWeather ? (
-                <Spinner animation="border" variant="primary" />
+                <Spinner animation="border" variant="primary" role="status">
+                  <span className="visually-hidden">Loading weather updates</span>
+                </Spinner>
               ) : errorWeather ? (
-                <p className="text-danger">Error: {errorWeather}</p>
+                <div role="status">
+                  <p>{errorWeather}</p>
+                  <Button variant="outline-primary" onClick={() => setWeatherRetry((count) => count + 1)}>Retry weather</Button>
+                </div>
               ) : weather ? (
                 <>
                   <Card className="weather-card mb-3">
                     <Card.Body>
                       <Card.Title>Current Weather</Card.Title>
                       <Card.Subtitle className="mb-2 text-muted">
-                        {formatDateTime(new Date())}
+                        {formatDateTime(weather.dateTime)}
                       </Card.Subtitle>
-                      {weather.weather && weather.weather[0] && (
+                      {weather.icon && (
                         <img
-                          src={`https://openweathermap.org/img/wn/${weather.weather[0].icon}@2x.png`}
-                          alt={weather.weather[0].description}
+                          src={`https://openweathermap.org/img/wn/${weather.icon}@2x.png`}
+                          alt=""
                           className="weather-icon"
                         />
                       )}
                       <Card.Text>
-                        {weather.weather[0].main} - {weather.weather[0].description}
+                        {weather.description}
                         <br />
-                        Temperature: {Math.round(weather.main.temp)}°C
+                        Temperature: {Math.round(weather.temperatureC)}°C
                         <br />
-                        Humidity: {weather.main.humidity}% | Wind: {weather.wind.speed} m/s
+                        Humidity: {weather.humidity}% | Wind: {weather.windMs} m/s
                       </Card.Text>
                     </Card.Body>
                   </Card>
@@ -263,25 +242,24 @@ function Homepage({ faqs, chatbotEntries }) {
                         <Card className="forecast-card h-100">
                           <Card.Body>
                             <Card.Title>
-                              {formatDateTime(new Date(item.dt_txt))}
+                              {formatDateTime(item.dateTime)}
                             </Card.Title>
-                            <img
-                              src={`https://openweathermap.org/img/wn/${item.weather[0].icon}@2x.png`}
-                              alt={item.weather[0].description}
-                              className="forecast-icon"
-                            />
+                            {item.icon && <img src={`https://openweathermap.org/img/wn/${item.icon}@2x.png`} alt="" className="forecast-icon" />}
                             <Card.Text>
-                              {item.weather[0].main} - {item.weather[0].description}
+                              {item.description}
                               <br />
-                              Temp: {Math.round(item.main.temp)}°C
+                              Temp: {Math.round(item.temperatureC)}°C
                               <br />
-                              Humidity: {item.main.humidity}% | Wind: {item.wind.speed} m/s
+                              Humidity: {item.humidity}% | Wind: {item.windMs} m/s
                             </Card.Text>
                           </Card.Body>
                         </Card>
                       </Col>
                     ))}
                   </Row>
+                  <p className="mt-2 mb-0 text-muted">
+                    Weather data by <a href={weatherSource === "Open-Meteo" ? "https://open-meteo.com/" : "https://openweathermap.org/"} target="_blank" rel="noreferrer">{weatherSource}</a>
+                  </p>
                 </>
               ) : (
                 <p>Unable to load weather data.</p>
@@ -290,7 +268,7 @@ function Homepage({ faqs, chatbotEntries }) {
 
             {/* Announcements */}
             <section className="homepage-announcements">
-              <h4 className="section-title">Announcements</h4>
+              <h2 className="section-title">Announcements</h2>
               {announcements.length === 0 ? (
                 <p>No announcements available.</p>
               ) : (
@@ -316,18 +294,25 @@ function Homepage({ faqs, chatbotEntries }) {
       </main>
 
       {/* Chatbot Floating Button */}
-      <div
+      <button
+        type="button"
         className="chatbot-button"
-        onClick={() => setChatOpen(!chatOpen)}
+        aria-label={chatOpen ? "Close barangay help" : "Open barangay help"}
+        aria-controls="barangay-help"
+        aria-expanded={chatOpen}
+        onClick={() => setChatOpen((open) => !open)}
       >
-        Chat
-      </div>
+        <i className="bi bi-chat-dots" aria-hidden="true" /> <span className="help-label">Help</span>
+      </button>
 
       {/* Chatbot Window */}
       {chatOpen && (
-        <div className="chatbot-window">
-          <h5>Barangay Chatbot</h5>
-          <div className="chatbot-messages">
+        <section id="barangay-help" className="chatbot-window" aria-label="Barangay help">
+          <div className="chatbot-heading">
+            <h2>Barangay help</h2>
+            <button type="button" className="chatbot-close" aria-label="Close help" onClick={() => setChatOpen(false)}>×</button>
+          </div>
+          <div className="chatbot-messages" aria-live="polite">
             {chatMessages.map((msg, index) => (
               <div key={index} className={`chat-message ${msg.type}`}>
                 {msg.text}
@@ -338,7 +323,7 @@ function Homepage({ faqs, chatbotEntries }) {
 
           {/* FAQs */}
           <div className="chatbot-faqs">
-            <h6>Need help?</h6>
+            <h3>Common questions</h3>
             {faqs && faqs.length > 0 ? (
               faqs.map((faq) => (
                 <Button
@@ -355,7 +340,7 @@ function Homepage({ faqs, chatbotEntries }) {
               <p>No FAQs available.</p>
             )}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

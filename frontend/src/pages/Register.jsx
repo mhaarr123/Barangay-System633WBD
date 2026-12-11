@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Form, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import axios from '../apiClient';
 import './Register.css';
 import logo from '../assets/brgy-logo.jpg';
-import { useToast } from '../components/ToastContext';
+import { useToast } from '../components/toastContext';
 
 function Register() {
   const [step, setStep] = useState(1);
@@ -76,7 +76,7 @@ const requiredStep2 = ["email", "password"];
 
     try {
       const payload = { ...formData };
-      const res = await axios.post('http://localhost:5000/api/auth/register', payload);
+      const res = await axios.post('/api/auth/register', payload);
 
       toast.success(res.data.message || "Registration successful!");
       navigate('/');

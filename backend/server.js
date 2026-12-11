@@ -1,18 +1,16 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
-import mysql from "mysql2/promise";
 import helmet from "helmet";
 import { rateLimiter } from "./middleware/rateLimiter.js";
-
-dotenv.config();
+import db, { isPostgres } from "./db/client.js";
 
 import authRoutes from "./routes/auth.js";
 import usersRoutes from "./routes/users.js";
 import incidentsRoutes from "./routes/incidents.js";
 import feedbackRoutes from "./routes/feedback.js";
 import announcementsRoutes from "./routes/announcements.js";
-import backupRoutes from "./routes/backup.js";
+import weatherRoutes from "./routes/weather.js";
 import { isMysqlCliAvailable } from "./backup/backupService.js";
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -22,20 +20,8 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 
 
-// ✅ Create MySQL connection pool
-const db = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-});
-
 // Test DB connection
-(async () => {
+if (!process.env.VERCEL && !process.env.NETLIFY) (async () => {
   try {
     const conn = await db.getConnection();
     console.log("✅ Database connected successfully");
@@ -46,40 +32,34 @@ const db = mysql.createPool({
 
 // ✅ Validate backup environment prerequisites
   // DB_PASSWORD may legitimately be empty (XAMPP default root has no password)
-  const requiredBackupEnv = ["BACKUP_ENCRYPTION_KEY", "DB_NAME", "DB_HOST", "DB_USER"];
-  const missingEnv = requiredBackupEnv.filter((key) => !process.env[key]);
+  if (!isPostgres) {
+    const requiredBackupEnv = ["BACKUP_ENCRYPTION_KEY", "DB_NAME", "DB_HOST", "DB_USER"];
+    const missingEnv = requiredBackupEnv.filter((key) => !process.env[key]);
+    if (missingEnv.length > 0) {
+      console.warn(`⚠️ Backup/Restore may fail: Missing env vars: ${missingEnv.join(", ")}`);
+      console.warn("   Set them in your .env file before using Backup & Restore features.");
+    } else {
+      console.log("✅ Backup/Restore env vars are configured");
+    }
 
-  if (missingEnv.length > 0) {
-    console.warn(`⚠️ Backup/Restore may fail: Missing env vars: ${missingEnv.join(", ")}`);
-    console.warn("   Set them in your .env file before using Backup & Restore features.");
-  } else {
-    console.log("✅ Backup/Restore env vars are configured");
-  }
-
-  // ✅ Check if mysqldump and mysql CLI are accessible (uses auto-detection incl. XAMPP bin)
-  if (isMysqlCliAvailable("mysqldump")) {
-    console.log("✅ mysqldump CLI found (required for backup)");
-  } else {
-    console.warn("⚠️ mysqldump not found in PATH. Backup will fail unless MySQL tools are installed.");
-    console.warn("   For XAMPP users: Add MySQL bin folder to PATH, e.g., C:\\xampp\\mysql\\bin");
-  }
-
-  if (isMysqlCliAvailable("mysql")) {
-    console.log("✅ mysql CLI found (required for restore)");
-  } else {
-    console.warn("⚠️ mysql CLI not found in PATH. Restore will fail unless MySQL tools are installed.");
-    console.warn("   For XAMPP users: Add MySQL bin folder to PATH, e.g., C:\\xampp\\mysql\\bin");
+    // Check if mysqldump and mysql CLI are accessible (including XAMPP installs).
+    for (const command of ["mysqldump", "mysql"]) {
+      if (isMysqlCliAvailable(command)) {
+        console.log(`✅ ${command} CLI found`);
+      } else {
+        console.warn(`⚠️ ${command} CLI not found. Local backup or restore may fail.`);
+      }
+    }
   }
 })();
 
 const app = express();
 
-// Allow all origins (including file:// and localhost dev servers) since this is a
-// development app opened directly from disk. Never restrict CORS in dev.
+const allowedOrigins = new Set((process.env.FRONTEND_ORIGIN || "http://localhost:5173,http://127.0.0.1:5173")
+  .split(",").map((value) => value.trim()).filter(Boolean));
 app.use(
   cors({
-    origin: true,
-    credentials: true,
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   })
 );
 app.use(express.json({ limit: "2mb" }));
@@ -91,12 +71,28 @@ const strictLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 100 });
 const authLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 1000, message: "Too many login attempts. Try again later." });
 const uploadLimiter = rateLimiter({ windowMs: 60 * 60 * 1000, max: 30, message: "Too many upload requests. Try again later." });
 
+app.get("/api/health", async (req, res) => {
+  try {
+    await db.query("SELECT 1");
+    res.json({ status: "ok", database: "connected" });
+  } catch (error) {
+    console.error("Health check failed:", error.message);
+    res.status(503).json({ status: "unavailable", database: "disconnected" });
+  }
+});
+
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/users", strictLimiter, usersRoutes);
 app.use("/api/incidents", strictLimiter, incidentsRoutes);
 app.use("/api/feedback", strictLimiter, feedbackRoutes);
 app.use("/api/announcements", strictLimiter, announcementsRoutes);
-app.use("/api/backup", uploadLimiter, backupRoutes);
+if (process.env.VERCEL || process.env.NETLIFY || isPostgres) {
+  app.use("/api/backup", (_req, res) => res.status(503).json({ error: "Database backup and restore are managed by the hosted database provider." }));
+} else {
+  const { default: backupRoutes } = await import("./routes/backup.js");
+  app.use("/api/backup", uploadLimiter, backupRoutes);
+}
+app.use("/api/weather", strictLimiter, weatherRoutes);
 
 
 // ✅ FAQ route
@@ -146,7 +142,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`✅ Server running at http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL && !process.env.NETLIFY) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`✅ Server running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;

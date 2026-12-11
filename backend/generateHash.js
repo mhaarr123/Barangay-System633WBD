@@ -1,5 +1,5 @@
 // generateHash.js
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 const plainPassword = "SuperAdminPassword123!";
 

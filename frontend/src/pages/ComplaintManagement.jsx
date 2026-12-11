@@ -2,10 +2,10 @@
 import React, { useState, useEffect } from "react";
 import { Row, Col, Button, Table, Form, Badge } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import Body from "./Body"; 
+import axios from "../apiClient";
+import Body from "./body";
 import "./ComplaintManagement.css";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../components/toastContext";
 
 function ComplaintManagement() {
   const navigate = useNavigate();
@@ -20,14 +20,10 @@ function ComplaintManagement() {
   const [filterTo, setFilterTo] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
 
-  useEffect(() => {
-    fetchActiveIncidents();
-  }, []);
-
   const fetchActiveIncidents = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/incidents", {
+      const res = await axios.get("/api/incidents", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -50,10 +46,23 @@ function ComplaintManagement() {
     }
   };
 
+  useEffect(() => {
+    axios.get("/api/incidents", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    })
+      .then((res) => {
+        const activeOnly = res.data.filter((incident) => incident.status !== "Solved");
+        setActiveIncidents(activeOnly.map((incident) =>
+          incident.type.toLowerCase() === "other" ? { ...incident, risk: "Neutral" } : incident
+        ));
+      })
+      .catch((err) => console.error("Failed to fetch active incidents", err));
+  }, []);
+
   const fetchRecords = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/incidents", {
+      const res = await axios.get("/api/incidents", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -96,7 +105,7 @@ function ComplaintManagement() {
     try {
       const token = localStorage.getItem("token");
       await axios.put(
-        `http://localhost:5000/api/incidents/${id}`,
+        `/api/incidents/${id}`,
         { status: newStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -159,14 +168,15 @@ function ComplaintManagement() {
         <header className="complaint-header">
           <h2>{viewTitle}</h2>
           <div>
-            <Badge 
-              bg={showRecords ? "secondary" : "primary"} 
+            <Button
+              type="button"
+              variant={showRecords ? "outline-primary" : "primary"}
               className="me-2 records-badge"
               onClick={toggleRecordsView}
-              style={{ cursor: 'pointer' }}
+              aria-pressed={showRecords}
             >
 {showRecords ? "Active Incidents" : "Records"}
-            </Badge>
+            </Button>
             <Button variant="secondary" onClick={handleBackToDashboard}>
               Back to Dashboard
             </Button>
@@ -175,26 +185,29 @@ function ComplaintManagement() {
 
         {!isRecordsView && (
           <section className="filter-section">
-            <Row>
+            <Row className="g-3">
               <Col md={3}>
-                <Form.Label>From</Form.Label>
+                <Form.Label htmlFor="incident-filter-from">From</Form.Label>
                 <Form.Control
+                  id="incident-filter-from"
                   type="date"
                   value={filterFrom}
                   onChange={(e) => setFilterFrom(e.target.value)}
                 />
               </Col>
               <Col md={3}>
-                <Form.Label>To</Form.Label>
+                <Form.Label htmlFor="incident-filter-to">To</Form.Label>
                 <Form.Control
+                  id="incident-filter-to"
                   type="date"
                   value={filterTo}
                   onChange={(e) => setFilterTo(e.target.value)}
                 />
               </Col>
               <Col md={3}>
-                <Form.Label>Status</Form.Label>
+                <Form.Label htmlFor="incident-filter-status">Status</Form.Label>
                 <Form.Select
+                  id="incident-filter-status"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
@@ -204,8 +217,9 @@ function ComplaintManagement() {
                 </Form.Select>
               </Col>
               <Col md={3}>
-                <Form.Label>Search</Form.Label>
+                <Form.Label htmlFor="incident-filter-search">Search</Form.Label>
                 <Form.Control
+                  id="incident-filter-search"
                   type="text"
                   placeholder="Search type/location/complainant/details/email/contact"
                   value={searchTerm}
@@ -217,6 +231,7 @@ function ComplaintManagement() {
         )}
 
         <section className="incident-list-section">
+          <p className="table-scroll-hint">Scroll sideways to view all incident details.</p>
 <Table bordered hover responsive>
             <thead>
               <tr>

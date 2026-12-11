@@ -1,15 +1,11 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { execFile, execFileSync } from "child_process";
+import os from "os";
+import { execFile, execFileSync, spawn } from "child_process";
 import { promisify } from "util";
-import { fileURLToPath } from "url";
 
 const execFileAsync = promisify(execFile);
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const PROJECT_ROOT = path.resolve(__dirname, "..");
 
 const CANDIDATE_DIRS = [
   "C:/xampp/mysql/bin",
@@ -100,15 +96,14 @@ function resolveBin(bin) {
 }
 
 function getBackupDir() {
-  const dir = path.join(PROJECT_ROOT, "backup_files");
+  const dir = process.env.BACKUP_DIR || path.join(os.homedir(), ".codex", "backups", "Barangay-System633WBD");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
   return dir;
 }
 
-function getEncryptionKey() {
-  const key = process.env.BACKUP_ENCRYPTION_KEY;
+function getEncryptionKey(key = process.env.BACKUP_ENCRYPTION_KEY) {
   if (!key) {
     throw new Error(
       "Missing BACKUP_ENCRYPTION_KEY in environment (.env). It must be a high-entropy string."
@@ -129,7 +124,6 @@ function encryptBufferAES256GCM(plainBuffer) {
 }
 
 function decryptBufferAES256GCM(encBuffer) {
-  const key = getEncryptionKey();
   if (encBuffer.length < 12 + 16) {
     throw new Error("Encrypted file is too small or corrupted.");
   }
@@ -138,14 +132,61 @@ function decryptBufferAES256GCM(encBuffer) {
   const authTag = encBuffer.subarray(12, 28);
   const ciphertext = encBuffer.subarray(28);
 
-  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
-  decipher.setAuthTag(authTag);
+  const keys = [process.env.BACKUP_ENCRYPTION_KEY, process.env.LEGACY_BACKUP_ENCRYPTION_KEY]
+    .filter(Boolean);
+  for (const key of keys) {
+    try {
+      const decipher = crypto.createDecipheriv("aes-256-gcm", getEncryptionKey(key), iv);
+      decipher.setAuthTag(authTag);
+      return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    } catch {
+      // Older archives may use the previous key.
+    }
+  }
+  throw new Error("Backup authentication failed. Check the encryption key or file integrity.");
+}
 
-  return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+// Dumps can contain a definer from the server where they were created. Creating
+// that object as another account requires SUPER even when the restore account
+// has full privileges on the target database. Keep SQL SECURITY DEFINER intact:
+// it still applies, but the object is owned by the account running the restore.
+export function prepareSqlForRestore(buffer) {
+  // latin1 gives a byte-for-byte round trip while the SQL syntax stays ASCII.
+  const lines = buffer.toString("latin1").split(/(\r?\n)/);
+  const account = String.raw`(?:\x60(?:\x60\x60|[^\x60])*\x60|'(?:''|[^'])*'|"(?:""|[^"])*"|[^\s@*]+)\s*@\s*(?:\x60(?:\x60\x60|[^\x60])*\x60|'(?:''|[^'])*'|"(?:""|[^"])*"|[^\s*]+)`;
+  const versionedDefiner = new RegExp(String.raw`/\*!\d{5}\s+DEFINER\s*=\s*${account}\s*\*/`, "gi");
+  const plainDefiner = new RegExp(String.raw`\bDEFINER\s*=\s*${account}`, "gi");
+  let removed = 0;
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i];
+    if (!/^\s*(?:CREATE\b|\/\*!\d{5}\s+CREATE\b)/i.test(line)) continue;
+    const withoutVersioned = line.replace(versionedDefiner, () => { removed++; return ""; });
+    const object = /\b(?:TRIGGER|VIEW|PROCEDURE|FUNCTION|EVENT)\b/i.exec(withoutVersioned);
+    const headerEnd = object ? object.index : withoutVersioned.length;
+    const header = withoutVersioned.slice(0, headerEnd).replace(plainDefiner, () => { removed++; return ""; });
+    lines[i] = header + withoutVersioned.slice(headerEnd);
+    if (/\bDEFINER\s*=/.test(header)) {
+      throw new Error("Backup contains an unsupported object definer; restore was not started");
+    }
+  }
+  return { sql: Buffer.from(lines.join(""), "latin1"), removedDefiners: removed };
+}
+
+async function withMysqlOptions(run) {
+  const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), "barangay-mysql-"));
+  const optionsPath = path.join(temporaryDir, "client.cnf");
+  const user = process.env.DB_MAINT_USER || process.env.DB_USER;
+  const password = process.env.DB_MAINT_PASSWORD ?? process.env.DB_PASSWORD ?? "";
+  const quote = (value) => `"${String(value ?? "").replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+  try {
+    fs.writeFileSync(optionsPath, `[client]\nhost=${quote(process.env.DB_HOST)}\nport=${process.env.DB_PORT || 3306}\nuser=${quote(user)}\npassword=${quote(password)}\ndefault-character-set=utf8mb4\n`, { mode: 0o600 });
+    return await run(optionsPath);
+  } finally {
+    fs.rmSync(temporaryDir, { recursive: true, force: true });
+  }
 }
 
 async function dumpDatabaseToSqlFile({ sqlFilePath, dbName }) {
-  const { DB_HOST, DB_USER, DB_PASSWORD } = process.env;
 
   const binDir = getMysqlBinDir();
   if (!binDir) {
@@ -155,32 +196,49 @@ async function dumpDatabaseToSqlFile({ sqlFilePath, dbName }) {
   }
 
   const args = [
-    `--host=${DB_HOST}`,
-    `--port=${process.env.DB_PORT || 3306}`,
-    `--user=${DB_USER}`,
-    `--password=${DB_PASSWORD}`,
-    "--databases",
-    dbName,
-    `--result-file=${sqlFilePath}`,
     "--single-transaction",
+    `--result-file=${sqlFilePath}`,
+    dbName,
   ];
 
-  await execFileAsync(resolveBin("mysqldump"), args);
+  await withMysqlOptions((optionsPath) =>
+    execFileAsync(resolveBin("mysqldump"), [`--defaults-extra-file=${optionsPath}`, ...args])
+  );
 }
 
-async function runSqlFileOnDatabase({ sqlFilePath }) {
-  const { DB_HOST, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
-
-  const args = [
-    `--host=${DB_HOST}`,
-    `--port=${process.env.DB_PORT || 3306}`,
-    `--user=${DB_USER}`,
-    `--password=${DB_PASSWORD}`,
-    DB_NAME,
-  ];
-
+async function runSqlFileOnDatabase({ sqlFilePath, targetDbName }) {
   const sql = fs.readFileSync(sqlFilePath, "utf8");
-  await execFileAsync(resolveBin("mysql"), args, { input: sql });
+  if (/^\s*(?:CREATE|DROP|ALTER)\s+DATABASE\b|^\s*USE\s+\S+/im.test(sql)) {
+    throw new Error("Backup contains database-switching statements and cannot be restored safely");
+  }
+
+  await withMysqlOptions((optionsPath) => new Promise((resolve, reject) => {
+    const child = spawn(resolveBin("mysql"), [`--defaults-extra-file=${optionsPath}`, targetDbName], {
+      stdio: ["pipe", "ignore", "pipe"],
+    });
+    let errorOutput = "";
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      if (error) reject(error);
+      else resolve();
+    };
+    child.stderr.on("data", (chunk) => {
+      errorOutput = (errorOutput + chunk.toString()).slice(-4096);
+    });
+    child.on("error", finish);
+    child.on("close", (code) => finish(code === 0 ? null : new Error(errorOutput || `mysql exited with code ${code}`)));
+    const input = fs.createReadStream(sqlFilePath);
+    input.on("error", (error) => {
+      child.kill();
+      finish(error);
+    });
+    child.stdin.on("error", (error) => {
+      if (error.code !== "EPIPE") finish(error);
+    });
+    input.pipe(child.stdin);
+  }));
 }
 
 
@@ -215,7 +273,7 @@ export async function createEncryptedBackup() {
   }
 }
 
-export async function restoreEncryptedBackup({ encFilePath }) {
+export async function restoreEncryptedBackup({ encFilePath, targetDbName = process.env.DB_NAME }) {
   const backupDir = getBackupDir();
   const safeName = path.basename(encFilePath);
   const sqlFilePath = path.join(backupDir, `restore_${safeName}.sql`);
@@ -225,9 +283,10 @@ export async function restoreEncryptedBackup({ encFilePath }) {
   try {
     const encBuf = fs.readFileSync(encFilePath);
     const plainSqlBuf = decryptBufferAES256GCM(encBuf);
-    fs.writeFileSync(sqlFilePath, plainSqlBuf);
+    const prepared = prepareSqlForRestore(plainSqlBuf);
+    fs.writeFileSync(sqlFilePath, prepared.sql);
 
-    await runSqlFileOnDatabase({ sqlFilePath });
+    await runSqlFileOnDatabase({ sqlFilePath, targetDbName });
 
     fs.unlinkSync(sqlFilePath);
 

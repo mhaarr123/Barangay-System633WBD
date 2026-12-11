@@ -1,21 +1,25 @@
 import React, { useState } from 'react';
 import { Form, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import axios from '../apiClient';
 import './Login.css';
 import logo from '../assets/brgy-logo.jpg';
-import { useToast } from '../components/ToastContext';
+import { useToast } from '../components/toastContext';
 
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
   const toast = useToast();
 
 const handleSubmit = async (event) => {
     event.preventDefault();
+    setIsSubmitting(true);
+    setError('');
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/login', {
+      const res = await axios.post('/api/auth/login', {
         email: email.trim().toLowerCase(),
         password,
       });
@@ -43,10 +47,12 @@ if (res.data.message === 'Login successful!') {
           navigate('/home');
         }
       } else {
-        toast.error(res.data.error || 'Login failed');
+        setError(res.data.error || 'Login failed');
       }
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Login failed');
+      setError(err.response?.data?.error || 'Login failed');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -62,14 +68,16 @@ if (res.data.message === 'Login successful!') {
     <div className="login-wrapper">
       <div className="login-form-container">
         <img src={logo} alt="Barangay Logo" className="login-logo" />
-        <h2 className="login-title">Barangay 633 - Zone 64</h2>
-        <p className="login-subtitle">Barangay Management System</p>
+        <h1 className="login-title">Barangay 633 · Zone 64</h1>
+        <p className="login-subtitle">Sign in to access barangay services</p>
 
         <Form onSubmit={handleSubmit}>
+          {error && <p className="login-error" role="alert">{error}</p>}
           <Form.Group className="login-form" controlId="formBasicEmail">
             <Form.Label>Email</Form.Label>
             <Form.Control
               type="email"
+              autoComplete="username"
               placeholder="Enter email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -81,6 +89,7 @@ if (res.data.message === 'Login successful!') {
             <Form.Label>Password</Form.Label>
             <Form.Control
               type="password"
+              autoComplete="current-password"
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -98,17 +107,17 @@ if (res.data.message === 'Login successful!') {
             </Button>
           </div>
 
-          <Button variant="primary" type="submit" className="login-button">
-            Login
+          <Button variant="primary" type="submit" className="login-button" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
 
           <Button
-            variant="primary"
+            variant="outline-primary"
             type="button"
             className="register-button"
             onClick={handleRegisterRedirect}
           >
-            Register
+            Create resident account
           </Button>
         </Form>
       </div>

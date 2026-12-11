@@ -1,0 +1,180 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #172b4d;
+  background: #f5f8fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --color-primary: #174a83;
+  --color-primary-strong: #10345e;
+  --color-accent: #167249;
+  --color-background: #f5f8fc;
+  --color-surface: #fff;
+  --color-text: #172b4d;
+  --color-muted: #52647a;
+  --color-border: #d8e2ee;
+  --shadow-card: 0 8px 28px rgba(16, 52, 94, 0.08);
+  --radius-card: 14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-bottom: 90px; }
+body { min-width: 320px; margin: 0; color: var(--color-text); background: var(--color-background); }
+button, input, select, textarea { font: inherit; }
+button, .btn { min-height: 44px; }
+.btn { border-radius: 9px; font-weight: 650; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+.btn-sm { min-height: 44px; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { cursor: not-allowed; opacity: .65; }
+a { color: var(--color-primary); }
+:focus-visible { outline: 3px solid #f3b544; outline-offset: 3px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--color-primary);
+  --bs-btn-border-color: var(--color-primary);
+  --bs-btn-hover-bg: var(--color-primary-strong);
+  --bs-btn-hover-border-color: var(--color-primary-strong);
+  --bs-btn-active-bg: var(--color-primary-strong);
+  --bs-btn-active-border-color: var(--color-primary-strong);
+}
+.btn-success {
+  --bs-btn-bg: var(--color-accent);
+  --bs-btn-border-color: var(--color-accent);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--color-primary);
+  --bs-btn-border-color: var(--color-primary);
+  --bs-btn-hover-bg: var(--color-primary);
+  --bs-btn-hover-border-color: var(--color-primary);
+}
+.form-control, .form-select { min-height: 44px; border-color: #a9b9ca; }
+.form-control:focus, .form-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(23, 74, 131, 0.16);
+}
+.card { border-color: var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.table-responsive { border-radius: 10px; }
+.table th { white-space: nowrap; }
+.text-muted { color: var(--color-muted) !important; }
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 1100;
+  padding: 10px 14px;
+  background: #fff;
+  color: var(--color-primary-strong);
+  border-radius: 8px;
+}
+.skip-link:focus { top: 12px; }
+
+.admin-dashboard, .superadmin-dashboard {
+  min-height: auto;
+  padding: 0;
+  background: transparent;
+}
+.admin-dashboard .section-title, .superadmin-dashboard .section-title {
+  color: var(--color-primary-strong);
+  text-align: left;
+}
+.admin-dashboard .section-title::after, .superadmin-dashboard .section-title::after {
+  left: 0;
+  transform: none;
+  background: var(--color-accent);
+}
+.admin-dashboard .stat-card, .superadmin-dashboard .stat-card,
+.admin-dashboard .chart-card, .superadmin-dashboard .chart-card,
+.admin-dashboard .management-card, .superadmin-dashboard .management-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.admin-dashboard .stat-card::before, .superadmin-dashboard .stat-card::before,
+.admin-dashboard .management-card::before, .superadmin-dashboard .management-card::before {
+  background: var(--color-accent);
+}
+.stat-card.clickable { color: inherit; text-decoration: none; }
+.stat-card.clickable:hover { color: inherit; }
+.admin-dashboard .chart-card-header, .superadmin-dashboard .chart-card-header {
+  background: var(--color-primary) !important;
+}
+.admin-dashboard .chart-card-subtitle, .superadmin-dashboard .chart-card-subtitle { color: #e5eef8; }
+.admin-dashboard .card-title, .superadmin-dashboard .card-title { color: var(--color-primary-strong); }
+.admin-dashboard .chart-card-header .card-title, .superadmin-dashboard .chart-card-header .card-title { color: #fff; }
+.admin-dashboard .stat-card.clickable:focus-visible, .superadmin-dashboard .stat-card.clickable:focus-visible {
+  outline: 3px solid #f3b544;
+  outline-offset: 3px;
+}
+.admin-dashboard .stat-card .card-text, .superadmin-dashboard .stat-card .card-text {
+  color: var(--color-primary-strong) !important;
+}
+
+.user-management, .complaint-management, .feedback-management,
+.announcements-page, .backup-restore-wrapper {
+  background: transparent;
+  padding: 0;
+}
+.user-header, .complaint-header, .list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.user-header h2, .complaint-header h2, .announcements-page h2,
+.feedback-management h2, .backup-restore-wrapper .page-title {
+  color: var(--color-primary-strong);
+  font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+}
+.filter-section, .incident-list-section, .user-list-section,
+.announcement-form, .backup-card, .feedback-management .card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+.table-responsive { max-width: 100%; overflow-x: auto; }
+.table { font-size: .95rem; }
+.table th, .user-management .table th, .complaint-management .table th,
+.announcements-page .table th {
+  background: var(--color-primary-strong);
+  color: #fff;
+  vertical-align: middle;
+}
+.table td { vertical-align: middle; overflow-wrap: anywhere; }
+.risk-box { font-weight: 700; white-space: nowrap; min-width: 0; }
+.table-scroll-hint { display: none; color: var(--color-muted); font-size: .88rem; }
+.incident-page, .feedback-page, .incident-complaint-tab { background: var(--color-background); font-family: inherit; }
+.incident-content, .feedback-content { padding: clamp(18px, 3vw, 36px); }
+.incident-form-container, .feedback-form-container, .tab-header {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.incident-form-container, .feedback-form-container { max-width: 560px; text-align: left; }
+.incident-form-container .form-heading, .feedback-form-container .form-heading,
+.incident-complaint-tab .tab-header h1 { color: var(--color-primary-strong); font-size: clamp(1.4rem, 2.5vw, 1.8rem); }
+.incident-complaint-tab .page-content { width: min(100%, 1440px); margin-inline: auto; padding: clamp(18px, 3vw, 36px); }
+.incident-complaint-tab .tab-header { border-left: 5px solid var(--color-primary); }
+.incident-complaint-tab .table-header { background: #eef4fa; }
+.incident-complaint-tab .status-table thead th { background: var(--color-primary-strong) !important; }
+.incident-complaint-tab .status-table { font-size: .95rem; }
+.incident-complaint-tab .back-button { width: auto !important; margin-top: 0; }
+.incident-complaint-tab .empty-state-content { padding: 28px 20px; text-align: center; }
+.incident-page .back-button, .feedback-page .back-button { font-size: 1rem !important; }
+::-webkit-scrollbar-thumb { background: #8aa9c7; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-primary); }
+
+@media (max-width: 760px) {
+  .user-management, .complaint-management, .feedback-management,
+  .announcements-page, .backup-restore-wrapper { padding: 0; }
+  .filter-section, .incident-list-section, .user-list-section { padding: 16px; }
+  .user-header > *, .complaint-header > * { max-width: 100%; }
+  .complaint-management .table { min-width: 960px; }
+  .user-management .table { min-width: 900px; }
+  .announcements-page .table { min-width: 700px; }
+  .incident-complaint-tab .status-table { min-width: 760px; }
+  .table-scroll-hint { display: block; margin-bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

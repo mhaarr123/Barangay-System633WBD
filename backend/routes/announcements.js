@@ -1,16 +1,8 @@
 import express from "express";
-import mysql from "mysql2/promise";
+import pool, { isPostgres } from "../db/client.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
-
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-});
 
 // Get all announcements (with admin + user info)
 router.get("/", async (req, res) => {
@@ -57,14 +49,22 @@ router.get("/:id", async (req, res) => {
 
 // Add new announcement
 router.post("/add", authenticate, authorize("admin", "superadmin"), async (req, res) => {
-  const { title, content, admin_id } = req.body;
+  const { title, content } = req.body;
   if (!title || !content) {
     return res.status(400).json({ error: "Title and content are required" });
   }
   try {
     await pool.query(
+      `INSERT INTO admins (user_id, position)
+       SELECT id, LEFT(position, 100) FROM users WHERE id = ? AND role IN ('admin', 'superadmin')
+       ${isPostgres ? "ON CONFLICT (user_id) DO UPDATE SET position = EXCLUDED.position" : "ON DUPLICATE KEY UPDATE position = VALUES(position)"}`,
+      [req.user.id]
+    );
+    const [admins] = await pool.query("SELECT admin_id FROM admins WHERE user_id = ?", [req.user.id]);
+    if (admins.length === 0) return res.status(403).json({ error: "Admin account not found" });
+    await pool.query(
       "INSERT INTO announcements (title, content, admin_id) VALUES (?, ?, ?)",
-      [title, content, admin_id ?? null]
+      [title, content, admins[0].admin_id]
     );
     res.json({ message: "Announcement added successfully!" });
   } catch (err) {
