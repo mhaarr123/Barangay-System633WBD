@@ -1,6 +1,7 @@
 import "dotenv/config";
 import mysql from "mysql2/promise";
 import pg from "pg";
+import { supabaseSsl } from "./postgres/ssl.js";
 
 export const isPostgres = Boolean(process.env.DATABASE_URL);
 
@@ -53,7 +54,7 @@ if (isPostgres) {
   pg.types.setTypeParser(20, Number);
   const pgPool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: true },
+    ssl: supabaseSsl,
     max: process.env.VERCEL || process.env.NETLIFY ? 1 : 5,
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 10000,

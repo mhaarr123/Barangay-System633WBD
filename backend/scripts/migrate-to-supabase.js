@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import pg from "pg";
+import { supabaseSsl } from "../db/postgres/ssl.js";
 
 const tables = ["users", "admins", "announcements", "chatbot_entries", "faqs", "feedback", "incidents", "password_resets"];
 const quote = (name) => `"${name.replaceAll('"', '""')}"`;
@@ -29,7 +30,7 @@ try {
   } else {
     const url = process.env.SUPABASE_MIGRATION_URL;
     if (!url) throw new Error("SUPABASE_MIGRATION_URL is required for --apply");
-    target = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: true } });
+    target = new pg.Client({ connectionString: url, ssl: supabaseSsl });
     await target.connect();
     await target.query("BEGIN");
     try {
