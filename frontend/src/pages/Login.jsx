@@ -50,7 +50,13 @@ if (res.data.message === 'Login successful!') {
         setError(res.data.error || 'Login failed');
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed');
+      if (!err.response) {
+        setError('Unable to reach the sign-in service. Please try again shortly.');
+      } else if (err.response.status >= 500) {
+        setError('The sign-in service is temporarily unavailable. Please try again shortly.');
+      } else {
+        setError(err.response.data?.error || 'Login failed');
+      }
     } finally {
       setIsSubmitting(false);
     }
