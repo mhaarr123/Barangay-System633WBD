@@ -21,7 +21,7 @@ function Header() {
         { to: "/user-management", label: "Users" },
         { to: "/feedback-management", label: "Feedback" },
         { to: "/announcements", label: "Announcements" },
-        ...(import.meta.env.VITE_HOSTED_BACKEND === "true" ? [] : [{ to: "/backup-restore", label: "Backup" }]),
+        ...(role !== "superadmin" ? [] : [{ to: "/backup-restore", label: "Backup" }]),
       ]
     : [
         { to: "/home", label: "Home" },

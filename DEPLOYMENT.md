@@ -33,6 +33,7 @@ Import the repository into Vercel and set its **Root Directory** to `backend`. V
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | Supabase transaction pooler URL, server-side only |
+| `BACKUP_ENCRYPTION_KEY` | A separate high-entropy secret for encrypted record backups. Keep a secure copy for recovery. |
 | `JWT_SECRET` | A private random secret of at least 32 characters |
 | `FRONTEND_ORIGIN` | Exact HTTPS URL of the frontend project; comma-separate any additional approved preview origins |
 | `EMAIL_USER`, `EMAIL_PASS` | Gmail SMTP account and a newly rotated app password, if email reset is required |
@@ -49,13 +50,12 @@ Import the same repository a second time, with **Root Directory** set to `fronte
 | Variable | Value |
 | --- | --- |
 | `VITE_API_BASE_URL` | Exact HTTPS origin of the deployed API, without a trailing slash |
-| `VITE_HOSTED_BACKEND` | `true` |
 
 Rebuild after changing `VITE_` values; they are compiled into the static bundle. Set the final frontend URL in the backend's `FRONTEND_ORIGIN` and redeploy the backend if that value changes.
 
 ## 4. Verify the preview deployment
 
-Open a nested frontend route directly, sign in as a resident and an admin, load the dashboard and incidents, create a test account only if it can be safely removed, and verify password reset email. The hosted app hides the local MySQL backup controls; use Supabase backup and restore tools for hosted data. The API returns 503 for `/api/backup` in serverless mode.
+Open a nested frontend route directly, sign in as a resident and an admin, load the dashboard and incidents, create a test account only if it can be safely removed, and verify password reset email. Super Admins can download and restore encrypted PostgreSQL records under Backup and Restore. The 4 MB archive limit applies to both operations. Use Supabase for larger backups or schema recovery. Restore replaces application records in a transaction and clears password reset codes. Use the same schema and encryption key. Local MySQL archives are incompatible.
 
 The built-in rate limiter stores counters in each function instance. It is a local safeguard, not a shared production-wide limit. Configure Vercel Firewall or a shared rate-limit store before public launch.
 

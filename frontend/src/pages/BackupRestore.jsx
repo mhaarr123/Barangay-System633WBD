@@ -97,7 +97,7 @@ function BackupRestore() {
       setError(null);
       setStatus(null);
       setRestoreDuration(null);
-      setLoading(true);
+      setLoading("backup");
       setElapsed({ backup: 0, restore: 0 });
       startTimer("backup");
 
@@ -114,7 +114,8 @@ function BackupRestore() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "barangay_db.sql.enc";
+      const format = res.headers["content-disposition"]?.includes(".pg.enc") ? "pg" : "sql";
+      a.download = `barangay_${new Date().toISOString().replace(/:/g, "-")}.${format}.enc`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -137,13 +138,15 @@ function BackupRestore() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    e.target.value = "";
+    if (!window.confirm(`Restore ${file.name}? This will replace current records, including accounts. Download a fresh backup first.`)) return;
     setSelectedFileSize(file.size);
 
     try {
       setError(null);
       setStatus(null);
       setRestoreDuration(null);
-      setLoading(true);
+      setLoading("restore");
       setElapsed({ backup: 0, restore: 0 });
       startTimer("restore");
 
@@ -164,9 +167,8 @@ function BackupRestore() {
       const serverMs = res.data?.durationMs;
       setRestoreDuration(serverMs ?? finalMs);
       setStatus(
-        `Restore successful. Database rebuilt in ${formatDuration(serverMs ?? finalMs)}.`
+        `Restore successful. Records restored in ${formatDuration(serverMs ?? finalMs)}.`
       );
-      e.target.value = "";
     } catch (err) {
       console.error("Restore error:", err);
       stopTimer();
@@ -176,9 +178,6 @@ function BackupRestore() {
     }
   };
 
-  if (import.meta.env.VITE_HOSTED_BACKEND === "true") {
-    return <Body><div className="backup-restore-wrapper"><h1>Database backups</h1><Alert variant="info">Backups and restores for the hosted database are managed in the Supabase dashboard.</Alert><Button variant="outline-primary" onClick={handleBackToDashboard}>Back to Dashboard</Button></div></Body>;
-  }
 
   return (
     <Body>
@@ -190,8 +189,7 @@ function BackupRestore() {
           </Button>
         </div>
         <p className="page-subtitle">
-          Backup creates an encrypted <code>.sql.enc</code> file. Restore decrypts it
-          temporarily and rebuilds the database.
+          Download an encrypted copy of your records. Restoring a backup replaces current records, including user accounts.
         </p>
 
         <div className="backup-grid">
@@ -201,8 +199,7 @@ function BackupRestore() {
                 <h4 className="card-title">1) Encrypted Backup</h4>
               </div>
               <p className="card-text">
-                Generates <code>barangay_db.sql.enc</code> and downloads it. Plain SQL
-                is deleted right after encryption.
+                Save the encrypted file somewhere secure. Hosted PostgreSQL backups are limited to 4 MB.
               </p>
 
               {elapsed.backup > 0 && !loading && (
@@ -215,9 +212,9 @@ function BackupRestore() {
                 variant="primary"
                 className="w-100"
                 onClick={handleBackup}
-                disabled={loading}
+                disabled={Boolean(loading)}
               >
-                {loading ? (
+                {loading === "backup" ? (
                   <>
                     <Spinner animation="border" size="sm" className="me-2" />
                     Creating backup... {formatDuration(elapsed.backup)}
@@ -235,8 +232,7 @@ function BackupRestore() {
                 <h4 className="card-title">2) Encrypted Restore</h4>
               </div>
               <p className="card-text">
-                Upload the encrypted file you downloaded earlier. Plain SQL exists only
-                briefly on the server.
+                Use a matching backup file. PostgreSQL uses <code>.pg.enc</code> and local MySQL uses <code>.sql.enc</code>.
               </p>
 
               <input
@@ -244,7 +240,7 @@ function BackupRestore() {
                 accept=".enc,.sql.enc"
                 className="form-control"
                 onChange={handleRestore}
-                disabled={loading}
+                disabled={Boolean(loading)}
               />
 
               {selectedFileSize != null && (
@@ -260,13 +256,13 @@ function BackupRestore() {
                 <Button
                   variant="warning"
                   className="w-100"
-                  disabled={loading}
+                  disabled={Boolean(loading)}
                   onClick={() => {
                     const input = document.querySelector("input[type='file']");
                     if (input) input.click();
                   }}
                 >
-                  {loading ? (
+                  {loading === "restore" ? (
                     <>
                       <Spinner animation="border" size="sm" className="me-2" />
                       Restoring... {formatDuration(elapsed.restore)}

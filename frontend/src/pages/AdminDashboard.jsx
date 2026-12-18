@@ -639,7 +639,7 @@ function AdminDashboard() {
               </Card>
             </Col>
             {/* Backup and Restore - SUPERADMIN ONLY (backend-enforced) */}
-            {localStorage.getItem("role") === "superadmin" && import.meta.env.VITE_HOSTED_BACKEND !== "true" && (
+            {localStorage.getItem("role") === "superadmin" && (
               <Col md={6} lg={4}>
                 <Card className="management-card h-100">
                   <Card.Body>

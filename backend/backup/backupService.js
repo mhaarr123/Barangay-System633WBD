@@ -112,7 +112,7 @@ function getEncryptionKey(key = process.env.BACKUP_ENCRYPTION_KEY) {
   return crypto.createHash("sha256").update(key).digest();
 }
 
-function encryptBufferAES256GCM(plainBuffer) {
+export function encryptBufferAES256GCM(plainBuffer) {
   const key = getEncryptionKey();
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
@@ -123,7 +123,7 @@ function encryptBufferAES256GCM(plainBuffer) {
   return Buffer.concat([iv, authTag, encrypted]);
 }
 
-function decryptBufferAES256GCM(encBuffer) {
+export function decryptBufferAES256GCM(encBuffer) {
   if (encBuffer.length < 12 + 16) {
     throw new Error("Encrypted file is too small or corrupted.");
   }

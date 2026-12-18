@@ -97,12 +97,23 @@ function SuperAdmin() {
   const handleCreateAdmin = () => navigate("/create-admin");
   const handleBackupRestore = () => navigate("/backup-restore");
 
+  const dashboardHeader = roleCheckDone && (
+    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h1 className="section-title mb-0">Dashboard</h1>
+      <Button as={Link} to="/backup-restore" variant="primary">
+        <i className="bi bi-database-down me-2" aria-hidden="true" />
+        Record Backup
+      </Button>
+    </div>
+  );
+
   // Loading state
   if (!roleCheckDone || loading) {
     return (
       <Body>
-        <div className="d-flex justify-content-center align-items-center min-vh-100">
-          <div className="text-center">
+        <div className="superadmin-dashboard">
+          {dashboardHeader}
+          <div className="text-center py-5">
             <Spinner animation="border" className="mb-3" />
             <p className="mb-0">Loading Super Admin Dashboard...</p>
           </div>
@@ -115,7 +126,8 @@ function SuperAdmin() {
   if (error) {
     return (
       <Body>
-        <div className="d-flex justify-content-center align-items-center min-vh-100">
+        <div className="superadmin-dashboard">
+          {dashboardHeader}
           <div className="text-center">
             <Alert variant="danger">
               <Alert.Heading>Error!</Alert.Heading>
@@ -268,7 +280,7 @@ function SuperAdmin() {
       <div className="superadmin-dashboard">
         {/* Dashboard Statistics */}
         <section className="stats-section mb-4">
-          <h1 className="section-title mb-3">Dashboard</h1>
+          {dashboardHeader}
           <Row className="g-3">
             <Col md={6} lg={4}>
               <Card as={Link} to="/incident-status" className="stat-card clickable h-100">
@@ -483,19 +495,17 @@ function SuperAdmin() {
                 </Card.Body>
               </Card>
             </Col>
-            {import.meta.env.VITE_HOSTED_BACKEND !== "true" && (
-              <Col md={6} lg={4}>
-                <Card className="management-card h-100">
-                  <Card.Body>
-                    <Card.Title>Backup and Restore</Card.Title>
-                    <Card.Text>Create encrypted database backups and restore from encrypted files.</Card.Text>
-                    <Button variant="dark" className="w-100" onClick={handleBackupRestore}>
-                      Go to Backup and Restore
-                    </Button>
-                  </Card.Body>
-                </Card>
-              </Col>
-            )}
+            <Col md={6} lg={4}>
+              <Card className="management-card h-100">
+                <Card.Body>
+                  <Card.Title>Backup and Restore</Card.Title>
+                  <Card.Text>Create encrypted database backups and restore from encrypted files.</Card.Text>
+                  <Button variant="dark" className="w-100" onClick={handleBackupRestore}>
+                    Go to Backup and Restore
+                  </Button>
+                </Card.Body>
+              </Card>
+            </Col>
           </Row>
         </section>
       </div>

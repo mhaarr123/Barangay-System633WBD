@@ -4,6 +4,8 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import mysql from "mysql2/promise";
 
+// Keep dotenv from selecting a real PostgreSQL database instead of the mocked MySQL pool.
+process.env.DATABASE_URL = "";
 process.env.JWT_SECRET = "test-secret-with-at-least-thirty-two-characters";
 
 const queries = [];

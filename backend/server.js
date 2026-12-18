@@ -59,6 +59,7 @@ const allowedOrigins = new Set((process.env.FRONTEND_ORIGIN || "http://localhost
   .split(",").map((value) => value.trim()).filter(Boolean));
 app.use(
   cors({
+    exposedHeaders: ["Content-Disposition"],
     origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   })
 );
@@ -86,7 +87,10 @@ app.use("/api/users", strictLimiter, usersRoutes);
 app.use("/api/incidents", strictLimiter, incidentsRoutes);
 app.use("/api/feedback", strictLimiter, feedbackRoutes);
 app.use("/api/announcements", strictLimiter, announcementsRoutes);
-if (process.env.VERCEL || process.env.NETLIFY || isPostgres) {
+if (isPostgres) {
+  const { default: postgresBackupRoutes } = await import("./routes/postgresBackup.js");
+  app.use("/api/backup", uploadLimiter, postgresBackupRoutes);
+} else if (process.env.VERCEL || process.env.NETLIFY) {
   app.use("/api/backup", (_req, res) => res.status(503).json({ error: "Database backup and restore are managed by the hosted database provider." }));
 } else {
   const { default: backupRoutes } = await import("./routes/backup.js");
